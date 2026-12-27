@@ -8,7 +8,7 @@ osascript -e 'tell application "DevTally" to quit' 2>/dev/null; sleep 2
 echo "{\"roots\":[\"$HOME/Projects\"],\"appearance\":\"$look\"}" > ~/Library/Application\ Support/DevTally/config.json
 open dist/DevTally.app; sleep 10; /tmp/drive; win $look-list; /tmp/drive 250 100; sleep 6; win $look-detail
 done
-swift - <<'S'
+date; swift - <<'S'
 import CoreGraphics
 let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
 let w = list.first { ($0[kCGWindowOwnerName as String] as? String) == "DevTally" && ($0[kCGWindowLayer as String] as? Int) == 0 }!

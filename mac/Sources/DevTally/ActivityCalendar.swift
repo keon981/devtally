@@ -71,6 +71,7 @@ struct ActivityCalendar: View {
     @State private var everyone = false
     @State private var hovered: Int?
     @State private var width: CGFloat = 0
+    @State private var position = ScrollPosition(edge: .trailing)
 
     private static let cell: CGFloat = 11
     private static let step: CGFloat = 14
@@ -94,7 +95,12 @@ struct ActivityCalendar: View {
                 weekdays
                 ScrollView(.horizontal) { squares(grid) }
                     .defaultScrollAnchor(.trailing)
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                    .scrollPosition($position)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
+                        width = $0
+                        // The width settles only after the first layout, which would leave today out of sight.
+                        position.scrollTo(edge: .trailing)
+                    }
             }
             HStack {
                 if withOthers {
