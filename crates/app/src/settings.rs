@@ -97,5 +97,17 @@ pub fn Settings(app: App) -> Element {
                 }
             }
         }
+        section { class: "card",
+            h2 { "選單列" }
+            label { class: "check",
+                input {
+                    r#type: "checkbox",
+                    checked: config.menu_bar,
+                    onchange: move |e| { let on = e.checked(); app.change_config(move |c| c.menu_bar = on) },
+                }
+                "在選單列顯示系統狀態"
+            }
+            p { class: "dim", "開啟時，關閉視窗後 DevTally 會繼續在選單列執行；關閉時，關閉視窗就會結束。" }
+        }
     }
 }

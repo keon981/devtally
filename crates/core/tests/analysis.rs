@@ -271,7 +271,7 @@ fn a_scan_reports_good_and_broken_projects() {
     assert!(matches!(&events[0], ScanEvent::Found(paths) if paths.len() == 2));
     assert_eq!(count(|e| matches!(e, ScanEvent::Summary(s) if s.name == "good")), 1);
     assert_eq!(count(|e| matches!(e, ScanEvent::Failed { path, .. } if path.ends_with("broken"))), 1);
-    assert_eq!(count(|e| matches!(e, ScanEvent::Size { .. })), 2);
+    assert_eq!(count(|e| matches!(e, ScanEvent::Measured { .. })), 2);
     assert!(matches!(events.last(), Some(ScanEvent::Done)));
 }
 

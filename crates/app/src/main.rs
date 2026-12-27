@@ -5,6 +5,8 @@ mod cleaning;
 mod detail;
 mod format;
 mod icons;
+mod menus;
+mod monitor;
 mod projects;
 mod settings;
 mod state;
@@ -27,6 +29,7 @@ fn main() {
         .with_cfg(
             Config::new()
                 .with_window(window)
+                .with_menu(menus::menu_bar())
                 .with_disable_context_menu(!cfg!(debug_assertions))
                 .with_custom_head(format!("<style>{STYLE}</style>")),
         )
@@ -38,6 +41,7 @@ fn Root() -> Element {
     let app = state::provide();
     let cleaning = cleaning::provide();
     use_hook(|| app.rescan());
+    menus::use_status_item(app);
 
     let page = app.page.read().clone();
     rsx! {
@@ -60,7 +64,7 @@ fn Root() -> Element {
                     Page::Projects => rsx! { projects::Projects { app } },
                     Page::Detail(path) => rsx! { detail::DetailPage { key: "{path.display()}", app, path } },
                     Page::Cleaning => rsx! { cleaning::CleaningPage { app, cleaning } },
-                    Page::Status => rsx! { status::StatusPage {} },
+                    Page::Status => rsx! { status::StatusPage { app } },
                     Page::Settings => rsx! { settings::Settings { app } },
                 }
             }

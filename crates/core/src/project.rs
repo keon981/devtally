@@ -391,7 +391,8 @@ fn fill_weeks(
     weeks
 }
 
-fn languages(path: &Path) -> Vec<Language> {
+/// Lines of code per language, largest first. Installed dependencies are left out.
+pub fn languages(path: &Path) -> Vec<Language> {
     let mut found = tokei::Languages::new();
     found.get_statistics(
         &[path],

@@ -145,14 +145,19 @@ fn ProjectRow(app: App, row: Row, now: i64) -> Element {
         Ok(s) => {
             let when = chrono::DateTime::from_timestamp(now, 0).unwrap_or_default().with_timezone(&Local);
             let last = s.last_commit.map_or_else(|| "尚無提交".to_owned(), |t| format::ago(t, when));
+            let activity = s.last_commit.map(|t| activity((now - t) / 86_400));
+            let language = row.languages.first().map(|l| format!(" · {}", l.name)).unwrap_or_default();
             let branch = s.branch.clone().unwrap_or_else(|| "未在分支上".to_owned());
             rsx! {
                 tr { class: "open", onclick: move |_| app.go(Page::Detail(path.clone())),
                     td {
                         button { class: "plain name", "{s.name}" }
-                        div { class: "dim small ellipsis", "{format::path(&row.path)} · {branch}" }
+                        div { class: "dim small ellipsis", "{format::path(&row.path)} · {branch}{language}" }
                     }
-                    td { "{last}" }
+                    td {
+                        "{last}"
+                        if let Some(label) = activity { div { class: "dim small", "{label}" } }
+                    }
                     td { class: "num",
                         "{format::count(s.my_commits)}"
                         span { class: "dim", " / {format::count(s.commits)}" }
@@ -171,6 +176,14 @@ fn ProjectRow(app: App, row: Row, now: i64) -> Element {
                 td { class: "num", "{size}" }
             }
         },
+    }
+}
+
+fn activity(days: i64) -> &'static str {
+    match days {
+        ..14 => "活躍",
+        14..90 => "趨緩",
+        _ => "休眠",
     }
 }
 
@@ -239,12 +252,12 @@ mod tests {
             my_commits: commits,
             my_minutes: 0,
         };
-        Row { path, result: Ok(summary), size }
+        Row { path, result: Ok(summary), size, languages: Vec::new() }
     }
 
     fn order(by: SortBy, reversed: bool) -> Vec<String> {
         let mut rows = vec![row("b", 1, None), row("C", 9, Some(5)), row("a", 1, Some(7))];
-        rows.push(Row { path: "/p/z".into(), result: Err("x".into()), size: Some(1) });
+        rows.push(Row { path: "/p/z".into(), result: Err("x".into()), size: Some(1), languages: Vec::new() });
         arrange(&mut rows, by, reversed);
         rows.iter().map(|r| r.path.file_name().unwrap().to_string_lossy().into_owned()).collect()
     }

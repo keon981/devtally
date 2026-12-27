@@ -3,6 +3,7 @@
 pub mod clean;
 pub mod config;
 pub mod discover;
+pub mod network;
 pub mod project;
 pub mod scan;
 pub mod size;

@@ -9,7 +9,7 @@ use std::{
 
 use devtally_core::{
     Config,
-    project::Summary,
+    project::{Language, Summary},
     scan::{self, ScanEvent},
 };
 use dioxus::{core::spawn_forever, prelude::*};
@@ -29,6 +29,7 @@ pub struct Row {
     pub path: PathBuf,
     pub result: Result<Summary, String>,
     pub size: Option<u64>,
+    pub languages: Vec<Language>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -36,7 +37,6 @@ pub struct Scan {
     pub running: bool,
     pub total: usize,
     pub read: usize,
-    pub sized: usize,
     cancel: Arc<AtomicBool>,
 }
 
@@ -69,7 +69,7 @@ impl App {
         self.page.set(page);
     }
 
-    /// Changes the settings, saves them and scans again if anything really changed.
+    /// Changes the settings, saves them and scans again if that could change the results.
     pub fn change_config(mut self, change: impl FnOnce(&mut Config)) {
         let mut config = self.config.peek().clone();
         change(&mut config);
@@ -81,8 +81,10 @@ impl App {
         {
             self.notice.set(Some(format!("設定無法保存：{e}")));
         }
-        self.config.set(config);
-        self.rescan();
+        let old = self.config.replace(config.clone());
+        if old != (Config { menu_bar: old.menu_bar, ..config }) {
+            self.rescan();
+        }
     }
 
     pub fn add_folder_with_dialog(self) {
@@ -141,10 +143,10 @@ impl App {
                     scan.read += 1;
                     put(&mut rows, path, Err(error));
                 }
-                ScanEvent::Size { path, bytes } => {
-                    scan.sized += 1;
+                ScanEvent::Measured { path, bytes, languages } => {
                     if let Some(row) = rows.iter_mut().find(|r| r.path == path) {
                         row.size = Some(bytes);
+                        row.languages = languages;
                     }
                 }
                 ScanEvent::Done => scan.running = false,
@@ -153,10 +155,10 @@ impl App {
     }
 }
 
-/// Replaces a project's result but keeps its last known size until the new one is measured.
+/// Replaces a project's result but keeps its last known measurements until new ones arrive.
 fn put(rows: &mut Vec<Row>, path: PathBuf, result: Result<Summary, String>) {
     match rows.iter_mut().find(|r| r.path == path) {
         Some(row) => row.result = result,
-        None => rows.push(Row { path, result, size: None }),
+        None => rows.push(Row { path, result, size: None, languages: Vec::new() }),
     }
 }

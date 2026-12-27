@@ -1,68 +1,43 @@
-use std::{
-    sync::mpsc::{self, RecvTimeoutError},
-    time::Duration,
-};
+use std::{cmp::Reverse, collections::BTreeMap, net::IpAddr, time::Duration};
 
-use devtally_core::status::{Machine, Monitor, Snapshot};
+use devtally_core::{
+    network,
+    project::Language,
+    status::{Machine, Snapshot},
+};
 use dioxus::prelude::*;
-use tokio::sync::mpsc::unbounded_channel;
 
 use crate::{
-    chart::{Level, Meter, Trend},
+    chart::{Languages, Level, Meter, Trend},
     format,
+    monitor::{Reading, watch},
+    state::App,
 };
 
 const INTERVAL: Duration = Duration::from_secs(2);
 const HISTORY: usize = 60;
 
-enum Reading {
-    Machine(Machine),
-    Sample(Box<Snapshot>),
-    Failed(String),
-}
-
 #[component]
-pub fn StatusPage() -> Element {
+pub fn StatusPage(app: App) -> Element {
     let mut machine = use_signal(|| None::<Machine>);
     let mut now = use_signal(|| None::<Snapshot>);
     let mut history = use_signal(Vec::<f32>::new);
     let mut error = use_signal(|| None::<String>);
 
-    // Sampling runs only while this page is open: leaving it drops the future, which drops
-    // `_alive` and so ends the thread.
-    use_future(move || async move {
-        let (tx, mut rx) = unbounded_channel();
-        let (_alive, stopped) = mpsc::channel::<()>();
-        std::thread::spawn(move || {
-            let mut monitor = match Monitor::new() {
-                Ok(monitor) => monitor,
-                Err(e) => {
-                    let _ = tx.send(Reading::Failed(format!("{e:#}")));
-                    return;
+    // Leaving the page drops the future, which stops the sampling.
+    use_future(move || {
+        watch(INTERVAL, move |reading| match reading {
+            Reading::Machine(m) => machine.set(Some(m)),
+            Reading::Failed(e) => error.set(Some(e)),
+            Reading::Sample(s) => {
+                let mut history = history.write();
+                if history.len() == HISTORY {
+                    history.remove(0);
                 }
-            };
-            let _ = tx.send(Reading::Machine(monitor.machine()));
-            // The first figure needs two readings; do not make the user wait a full interval.
-            let mut wait = Duration::from_millis(400);
-            while let Err(RecvTimeoutError::Timeout) = stopped.recv_timeout(wait) {
-                let _ = tx.send(Reading::Sample(Box::new(monitor.sample())));
-                wait = INTERVAL;
+                history.push(s.cpu);
+                now.set(Some(*s));
             }
-        });
-        while let Some(reading) = rx.recv().await {
-            match reading {
-                Reading::Machine(m) => machine.set(Some(m)),
-                Reading::Failed(e) => error.set(Some(e)),
-                Reading::Sample(s) => {
-                    let mut history = history.write();
-                    if history.len() == HISTORY {
-                        history.remove(0);
-                    }
-                    history.push(s.cpu);
-                    now.set(Some(*s));
-                }
-            }
-        }
+        })
     });
 
     let subtitle = match (&*machine.read(), &*now.read()) {
@@ -88,6 +63,10 @@ pub fn StatusPage() -> Element {
             p { class: "empty", "⚠︎ {e}" }
         } else if let Some(s) = now.read().as_ref() {
             Live { s: s.clone(), history: history.read().clone() }
+            div { class: "two",
+                Addresses {}
+                ProjectShare { app, disk_total: s.disk_total }
+            }
         } else {
             p { class: "empty dim", "正在讀取…" }
         }
@@ -142,6 +121,7 @@ fn Live(s: Snapshot, history: Vec<f32>) -> Element {
                 dl { class: "pairs",
                     dt { "↓ 下載" } dd { "{format::bytes(s.download as u64)}/秒" }
                     dt { "↑ 上傳" } dd { "{format::bytes(s.upload as u64)}/秒" }
+                    dt { "開機後累計" } dd { "↓ {format::bytes(s.downloaded)}　↑ {format::bytes(s.uploaded)}" }
                 }
             }
             section { class: "card",
@@ -169,5 +149,111 @@ fn Warning(level: Level, text: &'static str) -> Element {
     match level {
         Level::Normal => rsx! {},
         _ => rsx! { span { class: "warn-label", "⚠︎ {text}" } },
+    }
+}
+
+#[component]
+fn Addresses() -> Element {
+    let known = use_resource(|| async {
+        tokio::task::spawn_blocking(|| (network::local_addresses(), network::system_proxy()))
+            .await
+            .unwrap_or_default()
+    });
+    let mut looking = use_signal(|| false);
+    let mut public = use_signal(Vec::<(&'static str, Result<IpAddr, String>)>::new);
+
+    let look_up = move |_| async move {
+        looking.set(true);
+        let proxy = known.read().as_ref().and_then(|(_, proxy)| proxy.clone());
+        let ask = |label, proxy: Option<String>| async move {
+            let answer = tokio::task::spawn_blocking(move || network::public_ip(proxy.as_deref())).await;
+            (label, answer.map_err(|e| e.to_string()).and_then(|r| r.map_err(|e| format!("{e:#}"))))
+        };
+        let mut answers = vec![ask("公開 IP", None).await];
+        if proxy.is_some() {
+            answers.push(ask("經代理的公開 IP", proxy).await);
+        }
+        public.set(answers);
+        looking.set(false);
+    };
+
+    let (local, proxy) = known.read().clone().unwrap_or_default();
+    rsx! {
+        section { class: "card",
+            h2 { "IP 位址" }
+            dl { class: "pairs selectable",
+                for (interface, address) in local.iter() {
+                    dt { "本機（{interface}）" } dd { "{address}" }
+                }
+                if local.is_empty() { dt { "本機" } dd { "沒有連上網路" } }
+                dt { "系統代理" } dd { if let Some(url) = &proxy { "{url}" } else { "未使用" } }
+                for (label, answer) in public.read().iter() {
+                    dt { "{label}" }
+                    dd { match answer { Ok(ip) => rsx! { "{ip}" }, Err(e) => rsx! { "⚠︎ {e}" } } }
+                }
+            }
+            div { class: "card-head",
+                span { class: "small dim", "查詢公開 IP 會連線到 api.ipify.org。" }
+                button { class: "pill", disabled: looking(), onclick: look_up,
+                    if looking() { "查詢中…" } else { "查詢公開 IP" }
+                }
+            }
+        }
+    }
+}
+
+/// How much of the disk the scanned projects take, and what they are written in.
+#[component]
+fn ProjectShare(app: App, disk_total: u64) -> Element {
+    let rows = app.rows.read();
+    let measured: Vec<_> = rows.iter().filter(|r| r.size.is_some()).collect();
+    let bytes: u64 = measured.iter().filter_map(|r| r.size).sum();
+    let percent = match bytes as f64 * 100.0 / disk_total.max(1) as f64 {
+        p if p < 0.1 => "不到 0.1%".to_owned(),
+        p => format!("{p:.1}%"),
+    };
+    let languages = total_languages(measured.iter().flat_map(|r| &r.languages));
+
+    rsx! {
+        section { class: "card",
+            div { class: "card-head",
+                h2 { "專案佔用" }
+                span { class: "small dim", "{measured.len()} / {rows.len()} 個專案" }
+            }
+            if rows.is_empty() {
+                p { class: "dim", "還沒有掃描到專案。" }
+            } else {
+                div { class: "value", "{format::bytes(bytes)}" }
+                p { class: "small dim", "佔磁碟 {percent}" }
+                Languages { languages }
+            }
+        }
+    }
+}
+
+fn total_languages<'a>(all: impl Iterator<Item = &'a Language>) -> Vec<Language> {
+    let mut totals: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    for language in all {
+        let total = totals.entry(&language.name).or_default();
+        total.0 += language.code;
+        total.1 += language.files;
+    }
+    let mut languages: Vec<Language> = totals
+        .into_iter()
+        .map(|(name, (code, files))| Language { name: name.into(), code, files })
+        .collect();
+    languages.sort_by_key(|l| Reverse(l.code));
+    languages
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn languages_add_up_across_projects() {
+        let l = |name: &str, code, files| Language { name: name.into(), code, files };
+        let all = [l("Rust", 10, 1), l("Go", 50, 2), l("Rust", 45, 3)];
+        assert_eq!(total_languages(all.iter()), [l("Rust", 55, 4), l("Go", 50, 2)]);
     }
 }

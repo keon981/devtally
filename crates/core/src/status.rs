@@ -18,6 +18,9 @@ pub struct Snapshot {
     /// Bytes per second.
     pub download: f64,
     pub upload: f64,
+    /// Bytes since the computer started.
+    pub downloaded: u64,
+    pub uploaded: u64,
     pub battery: Option<Battery>,
     pub uptime_seconds: Option<u64>,
 }
@@ -87,12 +90,14 @@ impl Monitor {
         let elapsed = self.last_sample.elapsed().as_secs_f64().max(0.001);
         self.last_sample = Instant::now();
 
-        let (mut received, mut sent) = (0, 0);
+        let (mut received, mut sent, mut downloaded, mut uploaded) = (0, 0, 0, 0);
         if let Some(networks) = &mut self.networks {
             networks.refresh(true);
             for (_, data) in networks.iter().filter(|(name, _)| is_physical(&name.to_string_lossy())) {
                 received += data.received();
                 sent += data.transmitted();
+                downloaded += data.total_received();
+                uploaded += data.total_transmitted();
             }
         }
         let cpu_temperature = self.components.as_mut().and_then(|components| {
@@ -124,6 +129,8 @@ impl Monitor {
             disk_total,
             download: received as f64 / elapsed,
             upload: sent as f64 / elapsed,
+            downloaded,
+            uploaded,
             battery: self.read_battery(),
             uptime_seconds: System::uptime().ok(),
         }
@@ -146,7 +153,7 @@ impl Monitor {
 }
 
 /// Wi-Fi and Ethernet only. VPN tunnels and bridges carry the same bytes a second time.
-fn is_physical(interface: &str) -> bool {
+pub(crate) fn is_physical(interface: &str) -> bool {
     let prefixes: &[&str] = if cfg!(target_os = "macos") { &["en"] } else { &["en", "eth", "wl"] };
     prefixes.iter().any(|p| interface.starts_with(p))
 }

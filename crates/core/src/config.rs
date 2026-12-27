@@ -16,6 +16,8 @@ pub struct Config {
     pub emails: BTreeSet<String>,
     /// Two commits closer than this belong to the same work session.
     pub session_gap_minutes: u32,
+    /// Show live figures in the menu bar and keep running when the window is closed.
+    pub menu_bar: bool,
 }
 
 impl Default for Config {
@@ -24,6 +26,7 @@ impl Default for Config {
             roots: Vec::new(),
             emails: BTreeSet::new(),
             session_gap_minutes: 120,
+            menu_bar: true,
         }
     }
 }

@@ -171,3 +171,4 @@ tr.open:hover td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .names li { padding-left: 14px; }
 .end { justify-content: flex-end; }
 .sticky { position: sticky; top: -8px; z-index: 4; box-shadow: 0 4px 16px rgb(0 0 0 / .12); }
+.selectable dd { -webkit-user-select: text; user-select: text; overflow-wrap: anywhere; }
