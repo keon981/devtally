@@ -26,7 +26,6 @@ struct CleaningPage: View {
             }
         }
         .listStyle(.inset)
-        .modifier(EdgeTrial())
         .overlay {
             if model.scanned && !model.scanning && model.items.isEmpty && model.outcome == nil {
                 ContentUnavailableView("沒有找到可以清理的東西", systemImage: "sparkles")
@@ -268,16 +267,5 @@ private struct OutcomeRow: View {
                 .buttonStyle(.plain)
         }
         .padding(.vertical, 6)
-    }
-}
-
-private struct EdgeTrial: ViewModifier {
-    func body(content: Content) -> some View {
-        switch UserDefaults.standard.string(forKey: "edge") {
-        case "hard": content.scrollEdgeEffectStyle(.hard, for: .top)
-        case "soft": content.scrollEdgeEffectStyle(.soft, for: .top)
-        case "hidden": content.scrollEdgeEffectHidden(true, for: .top)
-        default: content
-        }
     }
 }

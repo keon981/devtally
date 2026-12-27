@@ -2,7 +2,7 @@ name: macOS
 
 on:
   push:
-    branches: [main, swiftui]
+    branches: [main]
     paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
@@ -17,11 +17,8 @@ concurrency:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-26-intel, macos-26]
-    runs-on: ${{ matrix.runner }}
+    # Apple silicon runners are often all taken; one Intel machine builds for both kinds of Mac.
+    runs-on: macos-26-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +27,16 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: trial-${{ matrix.runner }}-${{ hashFiles('Cargo.lock') }}
-      - run: scripts/bundle-macos.sh
-      - run: ci/trial.sh
+          key: engine-${{ hashFiles('Cargo.lock') }}
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: scripts/bundle-macos.sh --engine-only
+      - run: swift test --package-path mac
+      - run: scripts/bundle-macos.sh --universal
+      - name: The app opens and stays open
+        run: open dist/DevTally.app && sleep 15 && pgrep -x DevTally
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DevTally
+          path: dist/*.zip
