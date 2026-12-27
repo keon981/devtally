@@ -10,7 +10,7 @@ use std::{
 
 use chrono::{DateTime, Local, TimeZone};
 use devtally_core::{
-    config::Config,
+    config::{Appearance, Config},
     discover::discover,
     project::{self, Range, detail, estimate_minutes, summarize},
     scan::{self, ScanEvent},
@@ -290,6 +290,14 @@ fn config_survives_damage_and_overlap() {
     assert!(!config.add_email("me@example.com") && !config.add_email("nonsense"));
     config.save(&path).unwrap();
     assert_eq!(Config::load(&path), (config, None));
+
+    // Settings saved before an option existed keep working, and looks do not cause a new scan.
+    fs::write(&path, r#"{"roots":["/a"],"menu_bar":false}"#).unwrap();
+    let (old, warning) = Config::load(&path);
+    assert_eq!((old.appearance, old.menu_bar, warning), (Appearance::System, false, None));
+    let dark = Config { appearance: Appearance::Dark, menu_bar: true, ..old.clone() };
+    assert!(dark.scans_like(&old));
+    assert!(!Config { session_gap_minutes: 60, ..old.clone() }.scans_like(&old));
 
     fs::write(&path, "{ not json").unwrap();
     let (loaded, warning) = Config::load(&path);

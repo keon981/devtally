@@ -12,20 +12,34 @@ mod settings;
 mod state;
 mod status;
 
+use devtally_core::config::Appearance;
 use dioxus::{
-    desktop::{Config, LogicalSize, WindowBuilder},
+    desktop::{Config, LogicalSize, WindowBuilder, tao::window::Theme, window},
     prelude::*,
 };
 use state::{App, Page};
 
 const STYLE: &str = include_str!("../assets/style.css");
 
+/// `None` follows the system.
+fn theme(appearance: Appearance) -> Option<Theme> {
+    match appearance {
+        Appearance::System => None,
+        Appearance::Light => Some(Theme::Light),
+        Appearance::Dark => Some(Theme::Dark),
+    }
+}
+
 fn main() {
+    // Read before the window exists, so it never flashes in the wrong appearance.
+    let loaded = state::load();
     let window = WindowBuilder::new()
         .with_title("DevTally")
+        .with_theme(theme(loaded.config.appearance))
         .with_inner_size(LogicalSize::new(1120.0, 740.0))
         .with_min_inner_size(LogicalSize::new(820.0, 560.0));
     LaunchBuilder::desktop()
+        .with_context(loaded)
         .with_cfg(
             Config::new()
                 .with_window(window)
@@ -42,10 +56,18 @@ fn Root() -> Element {
     let cleaning = cleaning::provide();
     use_hook(|| app.rescan());
     menus::use_status_item(app);
+    let appearance = use_memo(move || app.config.read().appearance);
+    // The title bar and native menus; the page itself switches through its class.
+    use_effect(move || window().set_theme(theme(appearance())));
 
     let page = app.page.read().clone();
     rsx! {
-        div { class: "window",
+        div {
+            class: match appearance() {
+                Appearance::System => "window",
+                Appearance::Light => "window light",
+                Appearance::Dark => "window dark",
+            },
             nav { class: "sidebar",
                 NavItem { app, target: Page::Projects, label: "專案", icons::Folder {} }
                 NavItem { app, target: Page::Cleaning, label: "清理", icons::Sparkle {} }

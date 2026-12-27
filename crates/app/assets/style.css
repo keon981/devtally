@@ -1,21 +1,19 @@
+/* Every colour is light-dark(light, dark); `color-scheme` picks the side. It follows the system
+   unless the user chose one in the settings. */
 :root {
   color-scheme: light dark;
-  --plane: #f3f3f5; --surface: #ffffff; --sidebar: #e9e9ee;
-  --ink: #191919; --dim: #636366; --line: #e4e4e8; --control: #ececf0; --control-hover: #e0e0e6;
-  --accent: #257de0; --accent-ink: #1b64be; --track: #cce3fd; --neutral: #b4b4bb;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac;
+  --plane: light-dark(#f3f3f5, #1e1e20); --surface: light-dark(#ffffff, #29292c); --sidebar: light-dark(#e9e9ee, #262629);
+  --ink: light-dark(#191919, #efefef); --dim: light-dark(#636366, #a1a1a8); --line: light-dark(#e4e4e8, #3a3a3e);
+  --control: light-dark(#ececf0, #3a3a3f); --control-hover: light-dark(#e0e0e6, #47474d); --selected: light-dark(#ffffff, #636369);
+  --accent: light-dark(#257de0, #338ced); --accent-ink: light-dark(#1b64be, #84b9f3); --primary: light-dark(#1b64be, #2370cd);
+  --track: light-dark(#cce3fd, #17385f); --neutral: light-dark(#b4b4bb, #6d6d75);
+  --s1: light-dark(#257de0, #338ced); --s2: light-dark(#f47230, #e76624); --s3: light-dark(#00b894, #00a888);
+  --s4: light-dark(#f2a600, #d28e05); --s5: light-dark(#ee7fac, #e24d8b);
   --warning: #fbb315; --critical: #dc3c3d;
-  --shadow: 0 0 0 .5px rgb(0 0 0 / .07), 0 1px 3px rgb(0 0 0 / .05);
+  --shadow: 0 0 0 .5px light-dark(rgb(0 0 0 / .07), rgb(255 255 255 / .08)), 0 1px 3px light-dark(rgb(0 0 0 / .05), transparent);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --plane: #1e1e20; --surface: #29292c; --sidebar: #262629;
-    --ink: #efefef; --dim: #a1a1a8; --line: #3a3a3e; --control: #3a3a3f; --control-hover: #47474d;
-    --accent: #338ced; --accent-ink: #84b9f3; --track: #17385f; --neutral: #6d6d75;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b;
-    --shadow: 0 0 0 .5px rgb(255 255 255 / .08);
-  }
-}
+:root:has(.window.light) { color-scheme: light; }
+:root:has(.window.dark) { color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body, #main { height: 100%; margin: 0; }
 body {
@@ -52,9 +50,8 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .pill { padding: 5px 14px; white-space: nowrap; }
 .pill:hover:not(:disabled) { background: var(--control-hover); }
 .pill:disabled { color: var(--dim); }
-.pill.primary { background: var(--accent-ink); color: #fff; }
+.pill.primary { background: var(--primary); color: #fff; }
 .pill.primary:hover:not(:disabled) { background: var(--accent); }
-@media (prefers-color-scheme: dark) { .pill.primary { background: #2370cd; } }
 .round { width: 30px; height: 30px; border-radius: 50%; background: var(--control); display: grid; place-items: center; padding: 0; flex: none; }
 .round:hover { background: var(--control-hover); }
 .plain { padding: 0; text-align: inherit; }
@@ -62,7 +59,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .link:hover { text-decoration: underline; }
 .segmented { display: inline-flex; padding: 2px; }
 .segmented button { padding: 3px 12px; border-radius: 999px; white-space: nowrap; }
-.segmented .on { background: var(--surface); box-shadow: var(--shadow); font-weight: 600; }
+.segmented .on { background: var(--selected); box-shadow: var(--shadow); font-weight: 600; }
 .field { font: inherit; color: inherit; padding: 5px 12px; border: 0; border-radius: 999px; background: var(--control); width: 180px; -webkit-appearance: none; appearance: none; }
 .field::placeholder { color: var(--dim); }
 .check { display: flex; align-items: center; gap: 6px; white-space: nowrap; }

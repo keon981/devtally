@@ -50,11 +50,23 @@ pub struct App {
     pub notice: Signal<Option<String>>,
 }
 
-pub fn provide() -> App {
-    let (config, warning) = use_hook(|| match Config::default_path() {
+/// The settings as read at launch, and what went wrong with them.
+#[derive(Clone)]
+pub struct Loaded {
+    pub config: Config,
+    pub warning: Option<String>,
+}
+
+pub fn load() -> Loaded {
+    let (config, warning) = match Config::default_path() {
         Some(path) => Config::load(&path),
         None => (Config::default(), Some("找不到使用者設定資料夾，設定不會保存".to_owned())),
-    });
+    };
+    Loaded { config, warning }
+}
+
+pub fn provide() -> App {
+    let Loaded { config, warning } = use_context();
     App {
         page: use_signal(|| Page::Projects),
         config: use_signal(|| config),
@@ -81,8 +93,9 @@ impl App {
         {
             self.notice.set(Some(format!("設定無法保存：{e}")));
         }
-        let old = self.config.replace(config.clone());
-        if old != (Config { menu_bar: old.menu_bar, ..config }) {
+        let same = config.scans_like(&self.config.peek());
+        self.config.set(config);
+        if !same {
             self.rescan();
         }
     }

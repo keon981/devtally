@@ -1,9 +1,12 @@
-use devtally_core::project::git_emails;
+use devtally_core::{config::Appearance, project::git_emails};
 use dioxus::prelude::*;
 
 use crate::{format, state::App};
 
 const GAPS: [(u32, &str); 4] = [(60, "1 小時"), (120, "2 小時"), (180, "3 小時"), (240, "4 小時")];
+
+const APPEARANCES: [(Appearance, &str); 3] =
+    [(Appearance::System, "跟隨系統"), (Appearance::Light, "淺色"), (Appearance::Dark, "深色")];
 
 #[component]
 pub fn Settings(app: App) -> Element {
@@ -14,6 +17,20 @@ pub fn Settings(app: App) -> Element {
 
     rsx! {
         header { class: "page-head", h1 { "設定" } }
+        section { class: "card",
+            h2 { "外觀" }
+            div { class: "segmented", role: "group", aria_label: "外觀",
+                for (appearance, label) in APPEARANCES {
+                    button {
+                        key: "{label}",
+                        class: if config.appearance == appearance { "on" },
+                        aria_pressed: config.appearance == appearance,
+                        onclick: move |_| app.change_config(move |c| c.appearance = appearance),
+                        "{label}"
+                    }
+                }
+            }
+        }
         section { class: "card",
             h2 { "專案資料夾" }
             p { class: "dim", "DevTally 會在這些資料夾裡尋找 Git 專案，最深 6 層。" }

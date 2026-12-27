@@ -7,6 +7,15 @@ use std::{
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Appearance {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -18,6 +27,7 @@ pub struct Config {
     pub session_gap_minutes: u32,
     /// Show live figures in the menu bar and keep running when the window is closed.
     pub menu_bar: bool,
+    pub appearance: Appearance,
 }
 
 impl Default for Config {
@@ -27,6 +37,7 @@ impl Default for Config {
             emails: BTreeSet::new(),
             session_gap_minutes: 120,
             menu_bar: true,
+            appearance: Appearance::System,
         }
     }
 }
@@ -65,6 +76,12 @@ impl Config {
         fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
         fs::rename(&tmp, path)?;
         Ok(())
+    }
+
+    /// Whether a scan could turn out differently under these settings.
+    pub fn scans_like(&self, other: &Self) -> bool {
+        let of = |c: &Self| (c.roots.clone(), c.emails.clone(), c.session_gap_minutes);
+        of(self) == of(other)
     }
 
     /// Adds a root unless an existing one already covers it, and drops roots the new one covers.
