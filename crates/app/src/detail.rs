@@ -63,7 +63,7 @@ pub fn DetailPage(app: App, path: PathBuf) -> Element {
             None => rsx! { p { class: "empty dim", "正在分析提交記錄…" } },
             Some(Err(error)) => rsx! { p { class: "empty", "⚠︎ {error}" } },
             Some(Ok(detail)) => rsx! {
-                div { class: if loading { "stale" }, Report { app, detail: detail.clone() } }
+                div { class: if loading { "flow stale" } else { "flow" }, Report { app, detail: detail.clone() } }
             },
         }
     }

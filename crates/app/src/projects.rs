@@ -202,7 +202,7 @@ fn Welcome(app: App) -> Element {
     rsx! {
         div { class: "welcome",
             h1 { "你的專案放在哪裡？" }
-            p { class: "sub", "DevTally 會在這些資料夾裡尋找 Git 專案。只讀取、不修改，也不會上傳任何資料。" }
+            p { class: "sub", "DevTally 會在這些資料夾裡尋找 Git 專案。掃描只讀取檔案，不會修改或上傳任何資料。" }
             div { class: "choices",
                 for root in suggestions {
                     button {

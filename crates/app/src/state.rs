@@ -19,6 +19,7 @@ use tokio::sync::mpsc::unbounded_channel;
 pub enum Page {
     Projects,
     Detail(PathBuf),
+    Cleaning,
     Status,
     Settings,
 }

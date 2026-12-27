@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod chart;
+mod cleaning;
 mod detail;
 mod format;
 mod icons;
@@ -35,6 +36,7 @@ fn main() {
 #[component]
 fn Root() -> Element {
     let app = state::provide();
+    let cleaning = cleaning::provide();
     use_hook(|| app.rescan());
 
     let page = app.page.read().clone();
@@ -42,6 +44,7 @@ fn Root() -> Element {
         div { class: "window",
             nav { class: "sidebar",
                 NavItem { app, target: Page::Projects, label: "專案", icons::Folder {} }
+                NavItem { app, target: Page::Cleaning, label: "清理", icons::Sparkle {} }
                 NavItem { app, target: Page::Status, label: "系統狀態", icons::Gauge {} }
                 div { class: "spacer" }
                 NavItem { app, target: Page::Settings, label: "設定", icons::Gear {} }
@@ -56,6 +59,7 @@ fn Root() -> Element {
                 match page {
                     Page::Projects => rsx! { projects::Projects { app } },
                     Page::Detail(path) => rsx! { detail::DetailPage { key: "{path.display()}", app, path } },
+                    Page::Cleaning => rsx! { cleaning::CleaningPage { app, cleaning } },
                     Page::Status => rsx! { status::StatusPage {} },
                     Page::Settings => rsx! { settings::Settings { app } },
                 }

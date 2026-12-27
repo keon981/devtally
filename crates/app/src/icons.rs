@@ -36,3 +36,8 @@ pub fn Gear() -> Element {
 pub fn Back() -> Element {
     rsx! { Icon { path: "M14.5 5.5 8 12l6.5 6.5" } }
 }
+
+#[component]
+pub fn Sparkle() -> Element {
+    rsx! { Icon { path: "M11 4.5 12.8 10l5.7 1.8-5.7 1.9L11 19.5l-1.8-5.8-5.7-1.9L9.200 10zM18.5 3.5v4M16.5 5.5h4" } }
+}
