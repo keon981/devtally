@@ -114,7 +114,7 @@ impl Monitor {
         let (disk_free, disk_total) = self
             .disks
             .as_mut()
-            .and_then(|disks| disks.list_mut().iter_mut().find(|d| d.mount_point() == Path::new("/")))
+            .and_then(|disks| disks.iter_mut().find(|d| d.mount_point() == Path::new("/")))
             .map_or((0, 0), |disk| {
                 disk.refresh();
                 (disk.available_space(), disk.total_space())
