@@ -46,12 +46,20 @@ fn folders_go_to_the_trash() {
 #[ignore = "creates and deletes a simulator"]
 fn simulators_are_listed_and_deleted() {
     let types = simctl(&["list", "devicetypes"]);
-    let phone = types
+    let phones = types
         .lines()
         .filter_map(|l| l.rsplit_once('(').map(|(_, id)| id.trim_end_matches(')')))
-        .rfind(|id| id.contains("iPhone"))
-        .unwrap();
-    let udid = simctl(&["create", "DevTally Test", phone]);
+        .filter(|id| id.contains("iPhone"))
+        .collect::<Vec<_>>();
+    // Old models have no installed system version to go with them, so try until one works.
+    let udid = phones
+        .iter()
+        .find_map(|phone| {
+            let out = Command::new("xcrun").args(["simctl", "create", "DevTally Test", phone]).output();
+            let out = out.unwrap();
+            out.status.success().then(|| String::from_utf8(out.stdout).unwrap().trim().to_owned())
+        })
+        .expect("a simulator can be created");
     let places = Places::system().unwrap();
 
     let items = everything(&places);
