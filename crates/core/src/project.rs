@@ -1,10 +1,10 @@
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     path::{Path, PathBuf},
 };
 
 use anyhow::{Context, Result};
-use chrono::{DateTime, Datelike, Days, Local, NaiveDate};
+use chrono::{DateTime, Days, Local, NaiveDate};
 use git2::{Delta, Diff, DiffFindOptions, DiffOptions, ErrorCode, Patch, Repository, Sort};
 
 use crate::config::Config;
@@ -49,8 +49,8 @@ pub struct Detail {
     pub my_minutes: i64,
     pub my_added: usize,
     pub my_deleted: usize,
-    /// Consecutive weeks (Mondays), oldest first, gaps filled with zeros.
-    pub weeks: Vec<Week>,
+    /// Days with commits, oldest first; not limited by the range.
+    pub days: Vec<Day>,
     /// Most-changed first.
     pub files: Vec<FileChanges>,
     /// Most commits first.
@@ -62,8 +62,8 @@ pub struct Detail {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct Week {
-    pub monday: NaiveDate,
+pub struct Day {
+    pub date: NaiveDate,
     pub mine: usize,
     pub others: usize,
 }
@@ -128,23 +128,23 @@ pub fn detail(path: &Path, config: &Config, range: Range, now: DateTime<Local>) 
 
     let mut commits = 0;
     let mut my_times = Vec::new();
-    let mut by_week: HashMap<NaiveDate, (usize, usize)> = HashMap::new();
+    let mut by_day: BTreeMap<NaiveDate, (usize, usize)> = BTreeMap::new();
     let mut people: HashMap<String, Person> = HashMap::new();
     let mut to_diff = Vec::new();
     each_commit(&repo, |commit| {
         let author = commit.author();
         let time = author.when().seconds();
+        let mine = is_me(&author, &me);
+        if let Some(date) = local_day(time) {
+            let day = by_day.entry(date).or_default();
+            if mine { day.0 += 1 } else { day.1 += 1 }
+        }
         if time < since {
             return Ok(());
         }
         commits += 1;
-        let mine = is_me(&author, &me);
         if mine {
             my_times.push(time);
-        }
-        if let Some(monday) = monday_of(time) {
-            let week = by_week.entry(monday).or_default();
-            if mine { week.0 += 1 } else { week.1 += 1 }
         }
         let email = lossy(author.email_bytes()).to_lowercase();
         people
@@ -176,7 +176,7 @@ pub fn detail(path: &Path, config: &Config, range: Range, now: DateTime<Local>) 
         my_minutes: estimate_minutes(my_times, config.session_gap_minutes),
         my_added,
         my_deleted,
-        weeks: fill_weeks(&by_week, range, now),
+        days: by_day.into_iter().map(|(date, (mine, others))| Day { date, mine, others }).collect(),
         files,
         people,
         languages: languages(path),
@@ -362,33 +362,8 @@ fn changes_in(diff: &Diff) -> Result<Vec<Change>> {
     Ok(changes)
 }
 
-fn monday_of(time: i64) -> Option<NaiveDate> {
-    let day = DateTime::from_timestamp(time, 0)?.with_timezone(&Local).date_naive();
-    day.checked_sub_days(Days::new(day.weekday().num_days_from_monday().into()))
-}
-
-fn fill_weeks(
-    by_week: &HashMap<NaiveDate, (usize, usize)>,
-    range: Range,
-    now: DateTime<Local>,
-) -> Vec<Week> {
-    let this_week = monday_of(now.timestamp());
-    let first = match range {
-        Range::Days(days) => monday_of((now - Days::new(days.into())).timestamp()),
-        Range::All => by_week.keys().min().copied(),
-    };
-    let (Some(mut monday), Some(last)) = (first, this_week) else {
-        return Vec::new();
-    };
-    // A commit dated in the future (a wrong clock) must not be dropped silently.
-    let last = by_week.keys().max().copied().map_or(last, |m| m.max(last));
-    let mut weeks = Vec::new();
-    while monday <= last {
-        let (mine, others) = by_week.get(&monday).copied().unwrap_or_default();
-        weeks.push(Week { monday, mine, others });
-        monday = monday + Days::new(7);
-    }
-    weeks
+fn local_day(time: i64) -> Option<NaiveDate> {
+    Some(DateTime::from_timestamp(time, 0)?.with_timezone(&Local).date_naive())
 }
 
 /// Lines of code per language, largest first. Installed dependencies are left out.

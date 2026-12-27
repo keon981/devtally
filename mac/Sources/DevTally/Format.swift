@@ -70,35 +70,6 @@ func shortPath(_ path: String) -> String {
     (path as NSString).abbreviatingWithTildeInPath
 }
 
-/// Commits per week, month or year: whichever still gives columns wide enough to point at.
-struct Period: Identifiable, Equatable {
-    let start: Date
-    var mine: UInt64
-    var others: UInt64
-    var id: Date { start }
-}
-
-func periods(of weeks: [Week], calendar: Calendar = .current) -> (unit: Calendar.Component, all: [Period]) {
-    let most = 60
-    var result: (unit: Calendar.Component, all: [Period]) = (.weekOfYear, [])
-    for unit in [Calendar.Component.weekOfYear, .month, .year] {
-        var all: [Period] = []
-        for week in weeks {
-            let start = unit == .weekOfYear
-                ? week.monday : calendar.dateInterval(of: unit, for: week.monday)?.start ?? week.monday
-            if all.last?.start == start {
-                all[all.count - 1].mine += week.mine
-                all[all.count - 1].others += week.others
-            } else {
-                all.append(Period(start: start, mine: week.mine, others: week.others))
-            }
-        }
-        result = (unit, all)
-        if all.count <= most { break }
-    }
-    return result
-}
-
 /// The largest few, with the rest added up as 其他.
 func topLanguages(_ languages: [Language], _ count: Int = 5) -> [Language] {
     var totals: [String: UInt64] = [:]

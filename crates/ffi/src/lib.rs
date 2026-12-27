@@ -263,7 +263,8 @@ pub struct ProjectDetail {
     pub my_minutes: i64,
     pub my_added: u64,
     pub my_deleted: u64,
-    pub weeks: Vec<Week>,
+    /// Days with commits, oldest first; the whole history, whatever `days` was asked for.
+    pub calendar: Vec<Day>,
     pub files: Vec<FileChanges>,
     pub people: Vec<Person>,
     pub languages: Vec<Language>,
@@ -272,9 +273,9 @@ pub struct ProjectDetail {
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct Week {
-    /// Midnight at the start of the week's Monday, local time.
-    pub monday: SystemTime,
+pub struct Day {
+    /// Midnight at its start, local time.
+    pub date: SystemTime,
     pub mine: u64,
     pub others: u64,
 }
@@ -311,13 +312,13 @@ pub fn project_detail(
         my_minutes: d.my_minutes,
         my_added: d.my_added as u64,
         my_deleted: d.my_deleted as u64,
-        weeks: d
-            .weeks
+        calendar: d
+            .days
             .iter()
-            .map(|w| Week {
-                monday: midnight(w.monday),
-                mine: w.mine as u64,
-                others: w.others as u64,
+            .map(|day| Day {
+                date: midnight(day.date),
+                mine: day.mine as u64,
+                others: day.others as u64,
             })
             .collect(),
         files: d

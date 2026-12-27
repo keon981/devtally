@@ -4,23 +4,44 @@ import Testing
 
 @testable import DevTally
 
-private let monday = Calendar.current.date(from: DateComponents(year: 2015, month: 1, day: 5))!
-
-private func weeks(_ count: Int) -> [Week] {
-    (0 ..< count).map {
-        Week(monday: Calendar.current.date(byAdding: .day, value: 7 * $0, to: monday)!, mine: 1, others: 2)
-    }
+private func day(_ year: Int, _ month: Int, _ day: Int, mine: UInt64 = 1, others: UInt64 = 0) -> Day {
+    Day(date: date(year, month, day), mine: mine, others: others)
 }
 
-@Test(arguments: [
-    (53, Calendar.Component.weekOfYear), (60, .weekOfYear), (61, .month), (270, .year),
-])
-func longHistoriesAreGroupedWithoutLosingCommits(count: Int, unit: Calendar.Component) {
-    let (chosen, all) = periods(of: weeks(count))
-    #expect(chosen == unit)
-    #expect(all.count <= 60)
-    #expect(all.reduce(0) { $0 + $1.mine } == UInt64(count))
-    #expect(all.reduce(0) { $0 + $1.others } == UInt64(2 * count))
+private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
+    Calendar.current.date(from: DateComponents(year: year, month: month, day: day))!
+}
+
+@Test func theCalendarPutsEveryDayInItsPlace() {
+    // 27 December 2026 is a Sunday, so the last column holds only today.
+    let today = date(2026, 12, 27).addingTimeInterval(15 * 3600)
+    let grid = ActivityGrid([day(2026, 12, 21, mine: 3, others: 2), day(2026, 12, 27)], today: today)
+    #expect(grid.weeks == 53)
+    #expect(grid.length == 52 * 7 + 1)
+    #expect(Calendar.current.component(.weekday, from: grid.start) == 1)
+    // Monday of the column before the last.
+    #expect(grid[51 * 7 + 1] == (3, 2))
+    #expect(grid.date(51 * 7 + 1) == date(2026, 12, 21))
+    #expect(grid[52 * 7] == (1, 0))
+    #expect(grid[0] == (0, 0))
+    #expect(grid.months.map(\.name).suffix(2) == ["11月", "12月"])
+    #expect(grid.months.contains { $0.name == "2026年" })
+}
+
+@Test func oldAndWronglyDatedCommitsStayVisible() {
+    let today = date(2026, 12, 27)
+    let old = ActivityGrid([day(2020, 2, 29), day(2027, 1, 5)], today: today)
+    #expect(old.weeks > 300)
+    #expect((0 ..< old.length).filter { old[$0].mine > 0 }.map(old.date) == [date(2020, 2, 29), date(2027, 1, 5)])
+    #expect(ActivityGrid([], minimumWeeks: 80, today: today).weeks == 80)
+}
+
+@Test func coloursFollowTheUsualDays() {
+    #expect([0, 1, 2, 3, 4, 9].map { ActivityGrid.level($0, top: 4) } == [0, 1, 2, 3, 4, 4])
+    #expect([1, 5, 6, 20].map { ActivityGrid.level($0, top: 20) } == [1, 1, 2, 4])
+    let days = (1 ... 28).map { day(2026, 11, $0, mine: $0 == 28 ? 500 : 8) }
+    let grid = ActivityGrid(days, today: date(2026, 12, 27))
+    #expect(grid.top { grid[$0].mine } == 8, "one extreme day does not set the scale")
 }
 
 @Test func numbersReadNaturally() {

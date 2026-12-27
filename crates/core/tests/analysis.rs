@@ -142,6 +142,24 @@ fn line_totals_match_git_numstat() {
 }
 
 #[test]
+fn the_calendar_matches_git_log() {
+    let repo = sample_repo();
+    let dir = repo.path();
+    let days = detail(dir, &config(), Range::Days(1), now()).unwrap().days;
+
+    let log = git(dir, &["log", "--branches", "HEAD", "--date=format-local:%Y-%m-%d", "--format=%ad %ae"]);
+    let mut expected = std::collections::BTreeMap::<String, (usize, usize)>::new();
+    for line in log.lines() {
+        let (day, email) = line.split_once(' ').unwrap();
+        let count = expected.entry(day.to_owned()).or_default();
+        if email == ME { count.0 += 1 } else { count.1 += 1 }
+    }
+    let found: Vec<_> = days.iter().map(|d| (d.date.to_string(), (d.mine, d.others))).collect();
+    assert_eq!(found, expected.into_iter().collect::<Vec<_>>());
+    assert!(found.len() > 5 && found[0].1 == (2, 1));
+}
+
+#[test]
 fn a_renamed_file_keeps_its_history() {
     let repo = sample_repo();
     let detail = detail(repo.path(), &config(), Range::All, now()).unwrap();
@@ -157,17 +175,14 @@ fn a_renamed_file_keeps_its_history() {
 }
 
 #[test]
-fn range_limits_everything_but_languages() {
+fn range_limits_everything_but_the_calendar_and_languages() {
     let repo = sample_repo();
     // 18 days back from day 30 leaves day 12 onwards: the delete and the unmerged commit.
     let recent = detail(repo.path(), &config(), Range::Days(18), now()).unwrap();
     assert_eq!((recent.commits, recent.my_commits), (2, 1));
-    assert_eq!(recent.weeks.iter().map(|w| w.mine + w.others).sum::<usize>(), 2);
-    assert_eq!(recent.weeks.len(), 4);
-    assert!(recent.weeks.windows(2).all(|w| (w[1].monday - w[0].monday).num_days() == 7));
 
     let all = detail(repo.path(), &config(), Range::All, now()).unwrap();
-    assert_eq!(all.weeks.iter().map(|w| w.mine).sum::<usize>(), all.my_commits);
+    assert_eq!(recent.days, all.days);
     assert_eq!(recent.languages, all.languages);
     assert_eq!(all.languages.iter().find(|l| l.name == "Rust").unwrap().code, 110);
     assert_eq!(all.people.iter().map(|p| (p.me, p.commits)).collect::<Vec<_>>(), [
