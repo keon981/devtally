@@ -48,16 +48,11 @@ pub struct Monitor {
     networks: Option<Networks>,
     components: Option<Components>,
     disks: Option<Disks>,
-    battery: Option<(battery::Manager, battery::Battery)>,
     last_sample: Instant,
 }
 
 impl Monitor {
     pub fn new() -> Result<Self> {
-        let battery = battery::Manager::new().ok().and_then(|manager| {
-            let first = manager.batteries().ok()?.next()?.ok()?;
-            Some((manager, first))
-        });
         Ok(Self {
             system: System::new_with_specifics(
                 RefreshKind::nothing()
@@ -68,7 +63,6 @@ impl Monitor {
             networks: Networks::new_with_refreshed_list().ok(),
             components: Components::new_with_refreshed_list().ok(),
             disks: Disks::new_with_refreshed_list().ok(),
-            battery,
             last_sample: Instant::now(),
         })
     }
@@ -133,25 +127,25 @@ impl Monitor {
             upload: sent as f64 / elapsed,
             downloaded,
             uploaded,
-            battery: self.read_battery(),
+            battery: read_battery(),
             uptime_seconds: System::uptime().ok(),
         }
     }
+}
 
-    fn read_battery(&mut self) -> Option<Battery> {
-        let (manager, battery) = self.battery.as_mut()?;
-        manager.refresh(battery).ok()?;
-        let percent = |ratio: battery::units::Ratio| {
-            ratio.get::<battery::units::ratio::percent>().clamp(0.0, 100.0)
-        };
-        Some(Battery {
-            charge: percent(battery.state_of_charge()),
-            health: percent(battery.state_of_health()),
-            cycles: battery.cycle_count(),
-            charging: battery.state() == battery::State::Charging,
-            on_battery: battery.state() == battery::State::Discharging,
-        })
-    }
+/// Read afresh each time: the library's battery object must not change threads on macOS.
+fn read_battery() -> Option<Battery> {
+    let battery = battery::Manager::new().ok()?.batteries().ok()?.next()?.ok()?;
+    let percent = |ratio: battery::units::Ratio| {
+        ratio.get::<battery::units::ratio::percent>().clamp(0.0, 100.0)
+    };
+    Some(Battery {
+        charge: percent(battery.state_of_charge()),
+        health: percent(battery.state_of_health()),
+        cycles: battery.cycle_count(),
+        charging: battery.state() == battery::State::Charging,
+        on_battery: battery.state() == battery::State::Discharging,
+    })
 }
 
 /// Wi-Fi and Ethernet only. VPN tunnels and bridges carry the same bytes a second time.

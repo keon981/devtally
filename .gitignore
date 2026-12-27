@@ -1,3 +1,7 @@
 target/
 dist/
 .DS_Store
+.build/
+# Written by scripts/bundle-macos.sh
+mac/Sources/Engine/
+mac/EngineFFI/

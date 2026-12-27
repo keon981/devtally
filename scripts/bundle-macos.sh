@@ -1,5 +1,7 @@
 #!/bin/bash
-# Builds dist/DevTally.app for the Mac this runs on. Needs Rust and Xcode's command line tools.
+# Builds dist/DevTally.app for the Mac this runs on: the Rust engine, its Swift bindings, then the
+# app. Needs Rust and Xcode 26 or later. With --engine-only it stops before the app, which is
+# what Xcode and `swift test` need.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -8,12 +10,20 @@ cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 app=dist/DevTally.app
 
-cargo build --release --locked --package devtally
+cargo build --release --locked --package devtally-ffi --package bindgen
+library=target/release/libdevtally_ffi.a
+target/release/bindgen "$library" mac/Sources/Engine --swift-sources
+target/release/bindgen "$library" mac/EngineFFI --headers --modulemap \
+  --module-name devtally_ffiFFI --modulemap-filename module.modulemap
+[[ ${1:-} == --engine-only ]] && exit
+
+swift build --package-path mac --configuration release --product DevTally
+binaries=$(swift build --package-path mac --configuration release --show-bin-path)
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp target/release/devtally "$app/Contents/MacOS/DevTally"
-cp crates/app/assets/icon.icns "$app/Contents/Resources/"
+cp "$binaries/DevTally" "$app/Contents/MacOS/DevTally"
+cp mac/icon.icns "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -28,6 +38,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>CFBundleDevelopmentRegion</key><string>zh-Hant</string>
+  <key>CFBundleLocalizations</key><array><string>zh-Hant</string></array>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
