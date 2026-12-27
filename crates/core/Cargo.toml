@@ -1,0 +1,22 @@
+[package]
+name = "devtally-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+battery = { package = "starship-battery", version = "0.12" }
+chrono.workspace = true
+dirs = "7"
+# No HTTPS/SSH: DevTally only ever reads local repositories.
+git2 = { version = "0.22", default-features = false, features = ["vendored-libgit2"] }
+rayon = "1.12"
+serde.workspace = true
+serde_json.workspace = true
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk", "component", "network"] }
+tokei = { version = "15", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"
