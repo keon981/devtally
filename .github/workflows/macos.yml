@@ -17,7 +17,13 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, arch: arm64 }
+          - { runner: macos-26-intel, arch: x86_64 }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -26,12 +32,12 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: macos-${{ hashFiles('Cargo.lock') }}
+          key: macos-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}
       - run: rustup toolchain install stable --profile minimal --component clippy
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: scripts/bundle-macos.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: DevTally-arm64
+          name: DevTally-${{ matrix.arch }}
           path: dist/*.zip
