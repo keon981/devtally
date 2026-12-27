@@ -207,6 +207,8 @@ private struct Confirmation: View {
                     dismiss()
                     confirm()
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(permanent.isEmpty ? .accentColor : .red)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

@@ -24,31 +24,24 @@ jobs:
           - { runner: macos-26, arch: arm64 }
           - { runner: macos-26-intel, arch: x86_64 }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
             target
-            mac/.build
-          key: macos-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
-          restore-keys: macos-${{ matrix.arch }}-
+          key: engine-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}
       - run: rustup toolchain install stable --profile minimal --component clippy
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
       - run: scripts/bundle-macos.sh --engine-only
-      - run: swift build --package-path mac --build-tests
-      - run: swift test --package-path mac --skip-build
+      - run: swift test --package-path mac
       - run: scripts/bundle-macos.sh
-      - run: ci/check.sh
-      - if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-            mac/.build
-          key: macos-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}
+      - name: The app opens and stays open
+        run: open dist/DevTally.app && sleep 15 && pgrep -x DevTally
+      - run: test ! -f ci/check.sh || ci/check.sh
       - uses: actions/upload-artifact@v4
         with:
           name: DevTally-${{ matrix.arch }}

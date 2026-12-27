@@ -7,7 +7,10 @@ extension Locale {
 }
 
 extension UInt64 {
-    var asBytes: String { Int64(clamping: self).formatted(.byteCount(style: .file).locale(.app)) }
+    var asBytes: String {
+        Int64(clamping: self).formatted(
+            .byteCount(style: .file, allowedUnits: [.kb, .mb, .gb, .tb], spellsOutZero: false).locale(.app))
+    }
     /// Memory is counted in powers of two, as Activity Monitor does: a 16 GB Mac has 16 GB.
     var asMemory: String { Int64(clamping: self).formatted(.byteCount(style: .memory).locale(.app)) }
     var grouped: String { formatted(.number.locale(.app)) }

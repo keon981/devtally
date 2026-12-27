@@ -11,15 +11,14 @@ win(){ screencapture -x -o -l$(/tmp/drive | awk '/layer 0/{print $2; exit}') /tm
 ax(){ osascript -e "tell application \"System Events\" to tell process \"DevTally\" to $1" 2>&1 | cut -c1-200; }
 usage(){ echo "usage $1:"; top -l 4 -s 4 -stats pid,command,cpu,mem | grep DevTally | tail -3; }
 now(){ perl -MTime::HiRes=time -e 'printf "%.2f\n", time'; }
-for i in 1 2; do A=$(now); open dist/DevTally.app; until /tmp/drive | grep -q "layer 0"; do sleep 0.05; done; echo "launch $i: window after $(echo "$(now) - $A" | bc)s"; sleep 6; [ $i = 1 ] && { osascript -e 'tell application "DevTally" to quit'; sleep 2; }; done
-lsappinfo info -only ApplicationType,LSDisplayName "$(lsappinfo find LSDisplayName=DevTally | head -1)"; screencapture -x /tmp/0-screen.png; send 0-screen 1500
-sleep 15; win 1-projects; usage "projects page, idle"
-/tmp/drive 90 122; sleep 6; usage "status page"; win 2-status
-/tmp/drive 90 94; sleep 12; /tmp/drive 976 29; sleep 2; win 3-suggested
-/tmp/drive 1000 678; sleep 2; win 4-confirm; ax "key code 53"; sleep 1
-ax 'click button "取消選取" of group 1 of window 1' >/dev/null; /tmp/drive 976 29; /tmp/drive 224 123; sleep 1
-echo "before: $(ls ~/Projects/web)"; win 5-picked
-/tmp/drive 90 66; sleep 2; ax "click menu bar item 1 of menu bar 2"; sleep 2; screencapture -x /tmp/6-panel.png; send 6-panel 1500; ax "key code 53"; sleep 1
-ax "click button 1 of window 1"; sleep 2; echo "closed: windows=[$(/tmp/drive | grep 'layer 0')] process=$(pgrep -x DevTally)"; usage "closed"
+osascript -e 'tell application "DevTally" to quit'; sleep 2
+A=$(now); open dist/DevTally.app; until /tmp/drive | grep -q "layer 0"; do sleep 0.05; done; echo "launch: window after $(echo "$(now) - $A" | bc)s"; sleep 8
+screencapture -x /tmp/0-screen.png; send 0-screen 1500; usage "projects page, idle"
+/tmp/drive 90 94; sleep 14; /tmp/drive 221 120; sleep 2; win 1-picked; /tmp/drive 1023 680; sleep 2; win 2-confirm
+echo "before: $(ls ~/Projects/web | tr '\n' ' ') trash: $(ls ~/.Trash | tr '\n' ' ')"; /tmp/drive 704 390; sleep 4
+echo "after: $(ls ~/Projects/web | tr '\n' ' ') trash: $(ls ~/.Trash | tr '\n' ' ')"; win 3-outcome
+/tmp/drive 90 122; sleep 5; usage "status page"; /tmp/drive 90 66; sleep 1; /tmp/drive 250 100; sleep 5; win 4-detail
+/tmp/drive 24 24; sleep 2; echo "closed: windows=[$(/tmp/drive | grep 'layer 0')] process=$(pgrep -x DevTally)"; usage "closed"
 open dist/DevTally.app; sleep 3; echo "reopened from Dock: [$(/tmp/drive | grep 'layer 0')]"
-osascript -e 'tell application "DevTally" to quit'; sleep 2; pgrep -lx DevTally || echo "quit cleanly"; ls ~/Library/Logs/DiagnosticReports | grep -i devtally
+/tmp/drive 24 24; sleep 2; ax "click menu bar item 1 of menu bar 2"; sleep 2; ax 'click button "開啟 DevTally" of window 1'; sleep 3; echo "reopened from menu bar: [$(/tmp/drive | grep 'layer 0')]"
+osascript -e 'tell application "DevTally" to quit'; sleep 2; pgrep -lx DevTally || echo "quit cleanly"; ls ~/Library/Logs/DiagnosticReports | grep -i devtally; true
