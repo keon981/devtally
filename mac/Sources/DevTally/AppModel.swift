@@ -14,7 +14,7 @@ func offMain<T>(_ work: @escaping () throws -> T) async throws -> T {
 extension Error {
     /// The engine's errors are already written for the user.
     var message: String {
-        if case let EngineError.Failed(message) = self { message } else { localizedDescription }
+        if let error = self as? EngineError, case let .Failed(message) = error { message } else { localizedDescription }
     }
 }
 

@@ -205,12 +205,13 @@ struct LanguageShare: View {
             Text("沒有可辨識的程式碼。").foregroundStyle(.secondary)
         } else {
             Chart(top, id: \.name) { language in
-                BarMark(x: .value("行數", language.code), height: 10)
+                BarMark(x: .value("行數", language.code), y: .value("全部", ""), height: 10)
                     .foregroundStyle(by: .value("語言", language.name))
             }
             .chartForegroundStyleScale(domain: top.map(\.name), range: color(top))
             .chartLegend(.hidden)
             .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
             .chartXScale(domain: 0 ... total)
             .chartPlotStyle { $0.clipShape(.capsule) }
             .frame(height: 10)
