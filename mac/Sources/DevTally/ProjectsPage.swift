@@ -73,8 +73,8 @@ struct ProjectsPage: View {
             .width(min: 80, ideal: 100)
             TableColumn("我的提交", value: \.myCommits) { project in
                 if let summary = project.summary {
-                    Text("\(summary.myCommits.grouped) ")
-                        + Text("/ \(summary.commits.grouped)").foregroundStyle(.secondary)
+                    let all = Text("/ \(summary.commits.grouped)").foregroundStyle(.secondary)
+                    Text("\(summary.myCommits.grouped) \(all)")
                 }
             }
             .width(min: 80, ideal: 100)

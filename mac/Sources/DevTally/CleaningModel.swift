@@ -2,7 +2,7 @@ import Engine
 import Observation
 import Foundation
 
-extension CleanItem: @retroactive Identifiable {
+extension CleanItem: Identifiable {
     public var id: String { path }
 }
 

@@ -18,6 +18,7 @@ let package = Package(
                 .unsafeFlags(["-L\(rustLibrary)"]),
                 .linkedLibrary("devtally_ffi"),
                 .linkedLibrary("iconv"),
+                .linkedLibrary("z"),
                 .linkedFramework("CoreFoundation"),
                 .linkedFramework("IOKit"),
             ]
