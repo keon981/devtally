@@ -110,13 +110,15 @@ impl Monitor {
                 .filter(|t| (1.0..130.0).contains(t))
                 .reduce(f32::max)
         });
-        let (disk_free, disk_total) = self.disks.as_mut().map_or((0, 0), |disks| {
-            disks.refresh(false);
-            disks
-                .iter()
-                .find(|d| d.mount_point() == Path::new("/"))
-                .map_or((0, 0), |d| (d.available_space(), d.total_space()))
-        });
+        // Only the system disk: asking macOS about every mounted volume is slow and logs errors.
+        let (disk_free, disk_total) = self
+            .disks
+            .as_mut()
+            .and_then(|disks| disks.iter_mut().find(|d| d.mount_point() == Path::new("/")))
+            .map_or((0, 0), |disk| {
+                disk.refresh();
+                (disk.available_space(), disk.total_space())
+            });
 
         Snapshot {
             cpu: self.system.global_cpu_usage(),

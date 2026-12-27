@@ -99,7 +99,9 @@ pub fn scan(places: &Places, config: &Config, cancel: &AtomicBool, report: impl 
     found.extend(caches(places));
 
     found.into_par_iter().for_each(|mut item| {
-        if let Some(bytes) = disk_usage(&item.path, cancel) {
+        if let Some(bytes) = disk_usage(&item.path, cancel)
+            && bytes > 0
+        {
             item.bytes = bytes;
             report(CleanEvent::Item(Box::new(item)));
         }
@@ -424,6 +426,8 @@ fn simulator_items(places: &Places, json: &[u8]) -> Vec<Item> {
     for (runtime, devices) in list.devices {
         // "com.apple.CoreSimulator.SimRuntime.iOS-26-1" → "iOS 26.1"
         let runtime = runtime.rsplit('.').next().unwrap_or_default().replacen('-', " ", 1).replace('-', ".");
+        // Apple's tools still use the working name.
+        let runtime = runtime.replace("xrOS", "visionOS");
         for device in devices {
             let path = places.at("Library/Developer/CoreSimulator/Devices").join(&device.udid);
             let title = format!("模擬器 · {}（{runtime}）", device.name);
@@ -604,7 +608,7 @@ mod tests {
     fn reads_simctl_output() {
         let home = tempfile::tempdir().unwrap();
         let places = Places { home: home.path().canonicalize().unwrap() };
-        for udid in ["AAA", "BBB", "CCC"] {
+        for udid in ["AAA", "BBB", "CCC", "DDD"] {
             fs::create_dir_all(places.at("Library/Developer/CoreSimulator/Devices").join(udid)).unwrap();
         }
         let json = br#"{"devices":{
@@ -613,13 +617,16 @@ mod tests {
                 {"udid":"BBB","name":"iPad","state":"Shutdown","isAvailable":true},
                 {"udid":"GONE","name":"No folder","state":"Shutdown","isAvailable":true}],
             "com.apple.CoreSimulator.SimRuntime.iOS-17-0":[
-                {"udid":"CCC","name":"Old","state":"Shutdown","isAvailable":false}]}}"#;
+                {"udid":"CCC","name":"Old","state":"Shutdown","isAvailable":false}],
+            "com.apple.CoreSimulator.SimRuntime.xrOS-26-2":[
+                {"udid":"DDD","name":"Apple Vision Pro","state":"Shutdown","isAvailable":true}]}}"#;
         let items = simulator_items(&places, json);
         let titles: Vec<&str> = items.iter().map(|i| i.title.as_str()).collect();
         assert_eq!(titles, [
             "模擬器 · Old（iOS 17.0），系統版本已移除，無法使用",
             "模擬器 · iPhone 17（iOS 26.1）",
-            "模擬器 · iPad（iOS 26.1）"
+            "模擬器 · iPad（iOS 26.1）",
+            "模擬器 · Apple Vision Pro（visionOS 26.2）"
         ]);
         assert!(items[1].blocked.is_some() && items[2].blocked.is_none());
         assert!(items.iter().all(|i| !i.suggested && matches!(i.action, Action::Run(_))));
