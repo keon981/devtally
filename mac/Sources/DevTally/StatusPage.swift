@@ -21,6 +21,7 @@ struct StatusPage: View {
                     }
                 }
                 .padding(20)
+                .labeledContentStyle(SpreadLabeledContentStyle())
             }
         }
         .overlay {
@@ -87,6 +88,17 @@ private struct Processor: View {
     }
 }
 
+/// Name on the left, value on the right: outside a form, the default puts them side by side.
+private struct SpreadLabeledContentStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            configuration.label.foregroundStyle(.secondary)
+            Spacer()
+            configuration.content.multilineTextAlignment(.trailing)
+        }
+    }
+}
+
 /// A share of something limited: coloured, and labelled, once it runs short.
 private struct Meter: View {
     let used: UInt64
@@ -125,8 +137,8 @@ private struct Memory: View {
         Card("記憶體") {
             Text(percent.wholePercent).font(.title2.weight(.semibold))
             Meter(used: now.memoryUsed, total: now.memoryTotal)
-            Text("已用 \(now.memoryUsed.asBytes) / \(now.memoryTotal.asBytes)"
-                + (now.swapUsed > 0 ? " · 置換空間 \(now.swapUsed.asBytes)" : ""))
+            Text("已用 \(now.memoryUsed.asMemory) / \(now.memoryTotal.asMemory)"
+                + (now.swapUsed > 0 ? " · 置換空間 \(now.swapUsed.asMemory)" : ""))
                 .font(.caption).foregroundStyle(.secondary)
         } accessory: {
             Shortage(percent: percent, text: "偏高")

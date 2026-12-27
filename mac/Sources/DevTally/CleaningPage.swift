@@ -104,7 +104,7 @@ private struct GroupSection: View {
                 }) {
                     VStack(alignment: .leading) {
                         Text(title).font(.headline).foregroundStyle(.primary)
-                        Text(note).font(.caption)
+                        Text(note).font(.caption).fontWeight(.regular).foregroundStyle(.secondary)
                     }
                 }
                 .toggleStyle(.checkbox)
