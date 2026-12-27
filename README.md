@@ -19,7 +19,7 @@
 
 ## 下載
 
-到 [Actions](https://github.com/keon981/devtally/actions/workflows/macos.yml) 打開最新一次成功的建置，在 Artifacts 下載：M 系列晶片選 `DevTally-arm64`，Intel 選 `DevTally-x86_64`。App 沒有經過 Apple 公證，第一次開啟要到「系統設定 → 隱私權與安全性」按「仍要打開」。
+到 [Actions](https://github.com/keon981/devtally/actions/workflows/macos.yml) 打開最新一次成功的建置，在 Artifacts 下載 `DevTally`，M 系列晶片和 Intel 都適用。App 沒有經過 Apple 公證，第一次開啟要到「系統設定 → 隱私權與安全性」按「仍要打開」。
 
 ## 建置
 
@@ -29,7 +29,7 @@
 scripts/bundle-macos.sh
 ```
 
-完成後打開 `dist/DevTally.app`。
+完成後打開 `dist/DevTally.app`。預設只給目前這台 Mac 用，加上 `--universal` 則同時支援 M 系列晶片和 Intel。
 
 ## 開發
 

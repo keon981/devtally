@@ -2,7 +2,7 @@
 import PackageDescription
 
 // `scripts/bundle-macos.sh` builds the Rust library and writes Sources/Engine and EngineFFI first.
-let rustLibrary = "\(Context.packageDirectory)/../target/release"
+let rustLibrary = "\(Context.packageDirectory)/EngineFFI"
 
 let package = Package(
     name: "DevTally",

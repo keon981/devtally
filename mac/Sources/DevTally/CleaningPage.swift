@@ -34,10 +34,13 @@ struct CleaningPage: View {
         .navigationTitle("清理")
         .navigationSubtitle(subtitle)
         .toolbar {
-            ToolbarItemGroup {
+            ToolbarItem {
                 Button("選取建議項目") { model.pickSuggested() }
                     .disabled(model.busy || !model.items.contains { $0.suggested })
                     .help("30 天以上沒有變動、而且可以重新產生的項目，加上工具快取")
+            }
+            ToolbarSpacer(.fixed)
+            ToolbarItem {
                 Button("重新掃描", systemImage: "arrow.clockwise") { model.scan(app.preferences) }
                     .disabled(model.busy)
                     .help("重新掃描")

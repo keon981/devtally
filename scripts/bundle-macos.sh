@@ -1,7 +1,9 @@
 #!/bin/bash
-# Builds dist/DevTally.app for the Mac this runs on: the Rust engine, its Swift bindings, then the
-# app. Needs Rust and Xcode 26 or later. With --engine-only it stops before the app, which is
-# what Xcode and `swift test` need.
+# Builds dist/DevTally.app: the Rust engine, its Swift bindings, then the app. Needs Rust and
+# Xcode 26 or later.
+#
+#   --universal     for both Apple silicon and Intel, instead of only the Mac this runs on
+#   --engine-only   stop before the app; this is what Xcode and `swift test` need
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -10,15 +12,36 @@ cd "$(dirname "$0")/.."
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 app=dist/DevTally.app
 
-cargo build --release --locked --package devtally-ffi --package bindgen
-library=target/release/libdevtally_ffi.a
-target/release/bindgen "$library" mac/Sources/Engine --swift-sources
-target/release/bindgen "$library" mac/EngineFFI --headers --modulemap \
-  --module-name devtally_ffiFFI --modulemap-filename module.modulemap
-[[ ${1:-} == --engine-only ]] && exit
+architectures=("$(uname -m)")
+engine_only=false
+for option in "$@"; do
+  case $option in
+    --universal) architectures=(arm64 x86_64) ;;
+    --engine-only) engine_only=true ;;
+    *) echo "不認得的選項：$option" >&2; exit 1 ;;
+  esac
+done
 
-swift build --package-path mac --configuration release --product DevTally
-binaries=$(swift build --package-path mac --configuration release --show-bin-path)
+libraries=()
+swift_options=(--package-path mac --configuration release)
+for architecture in "${architectures[@]}"; do
+  target=${architecture/arm64/aarch64}-apple-darwin
+  rustup target add "$target"
+  cargo build --release --locked --package devtally-ffi --target "$target"
+  libraries+=("target/$target/release/libdevtally_ffi.a")
+  swift_options+=(--arch "$architecture")
+done
+
+# Package.swift links the library from here, whatever it was built for.
+mkdir -p mac/EngineFFI
+lipo -create "${libraries[@]}" -output mac/EngineFFI/libdevtally_ffi.a
+cargo run --quiet --locked --package bindgen -- "${libraries[0]}" mac/Sources/Engine --swift-sources
+cargo run --quiet --locked --package bindgen -- "${libraries[0]}" mac/EngineFFI --headers --modulemap \
+  --module-name devtally_ffiFFI --modulemap-filename module.modulemap
+$engine_only && exit
+
+swift build "${swift_options[@]}" --product DevTally
+binaries=$(swift build "${swift_options[@]}" --show-bin-path)
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -53,5 +76,6 @@ plutil -lint "$app/Contents/Info.plist"
 # Ad-hoc signature: enough to run locally. Sharing it needs a Developer ID and notarisation.
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
-ditto -c -k --keepParent "$app" "dist/DevTally-$version-$(uname -m).zip"
+lipo -archs "$app/Contents/MacOS/DevTally"
+ditto -c -k --keepParent "$app" "dist/DevTally-$version.zip"
 echo "完成：$app"

@@ -1,5 +1,9 @@
 import CoreGraphics; import Foundation
 // drive.swift x y  -> clicks inside DevTally's window; always prints its window id and bounds
+func click(_ p: CGPoint) {
+  for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(80000) }
+}
+if CommandLine.arguments.count == 4 { click(CGPoint(x: Double(CommandLine.arguments[2])!, y: Double(CommandLine.arguments[3])!)); exit(0) }
 let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
 for w in list where (w[kCGWindowOwnerName as String] as? String) == "DevTally" {
   let b = CGRect(dictionaryRepresentation: w[kCGWindowBounds as String] as! CFDictionary)!

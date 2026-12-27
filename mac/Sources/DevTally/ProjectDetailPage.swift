@@ -69,7 +69,7 @@ private struct Report: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: Array(repeating: GridItem(spacing: 12), count: 4)) {
                 Figure("我的投入時間（估計）", workTime(detail.myMinutes))
                 Figure("我的提交", detail.myCommits.grouped, note: "全部 \(detail.commits.grouped)")
                 Figure("我新增的行數", detail.myAdded.grouped)

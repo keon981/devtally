@@ -31,6 +31,9 @@ func longHistoriesAreGroupedWithoutLosingCommits(count: Int, unit: Calendar.Comp
     #expect(uptime(300) == "5 分鐘")
     #expect(uptime(90_000) == "1 天 1 小時")
     #expect(1234.5.wholePercent == "1235%")
+    #expect(UInt64(0).asBytes == "0 B")
+    #expect(UInt64(1_500_000).asBytes == "1.5 MB")
+    #expect((UInt64(16) << 30).asMemory == "16 GB")
     let now = Date.now
     #expect(now.addingTimeInterval(-30).ago(from: now) == "剛剛")
     #expect(now.addingTimeInterval(500).ago(from: now) == "剛剛")
