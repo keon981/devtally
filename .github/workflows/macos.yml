@@ -28,6 +28,7 @@ jobs:
             ~/.cargo/registry
             target
           key: engine-${{ hashFiles('Cargo.lock') }}
+          restore-keys: engine-
       - run: rustup toolchain install stable --profile minimal --component clippy
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
