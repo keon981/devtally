@@ -80,10 +80,9 @@ private struct Report: View {
                     .foregroundStyle(.secondary)
             }
             if detail.commits == 0 {
-                ContentUnavailableView("這段期間沒有提交", systemImage: "calendar")
-            } else {
-                ActivityChart(weeks: detail.weeks)
+                Label("這段期間沒有提交。", systemImage: "calendar").foregroundStyle(.secondary)
             }
+            if !detail.calendar.isEmpty { ActivityCalendar(days: detail.calendar) }
             HStack(alignment: .top, spacing: 16) {
                 Card("程式語言") { LanguageShare(languages: detail.languages) }
                 Card("貢獻者") { People(people: detail.people) }
@@ -143,54 +142,6 @@ struct Card<Content: View, Accessory: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
         }
-    }
-}
-
-private struct ActivityChart: View {
-    let weeks: [Week]
-    @State private var hovered: Date?
-
-    var body: some View {
-        let (unit, all) = periods(of: weeks)
-        let withOthers = all.contains { $0.others > 0 }
-        Card(unit == .month ? "每月提交數" : unit == .year ? "每年提交數" : "每週提交數") {
-            Chart {
-                ForEach(all) { period in
-                    BarMark(x: .value("期間", period.start, unit: unit), y: .value("提交", period.mine))
-                        .foregroundStyle(by: .value("作者", "我"))
-                    if period.others > 0 {
-                        BarMark(x: .value("期間", period.start, unit: unit), y: .value("提交", period.others))
-                            .foregroundStyle(by: .value("作者", "其他人"))
-                    }
-                }
-                if let hovered, let period = all.last(where: { $0.start <= hovered }) {
-                    RuleMark(x: .value("期間", period.start, unit: unit))
-                        .foregroundStyle(.secondary.opacity(0.4))
-                        .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
-                            tip(period, unit: unit, withOthers: withOthers)
-                        }
-                }
-            }
-            .chartForegroundStyleScale(["我": Color.accentColor, "其他人": Color.gray.opacity(0.55)])
-            .chartLegend(withOthers ? .visible : .hidden)
-            .chartXSelection(value: $hovered)
-            .frame(height: 190)
-        }
-    }
-
-    private func tip(_ period: Period, unit: Calendar.Component, withOthers: Bool) -> some View {
-        let format: Date.FormatStyle = switch unit {
-        case .month: .dateTime.year().month().locale(.app)
-        case .year: .dateTime.year().locale(.app)
-        default: .dateTime.year().month().day().locale(.app)
-        }
-        return VStack(alignment: .leading) {
-            Text(period.start.formatted(format) + (unit == .weekOfYear ? " 起一週" : "")).fontWeight(.semibold)
-            Text("我 \(period.mine.grouped)" + (withOthers ? "　其他人 \(period.others.grouped)" : ""))
-        }
-        .font(.caption)
-        .padding(6)
-        .background(.regularMaterial, in: .rect(cornerRadius: 8))
     }
 }
 
