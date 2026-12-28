@@ -35,8 +35,8 @@ done
 # Package.swift links the library from here, whatever it was built for.
 mkdir -p mac/EngineFFI
 lipo -create "${libraries[@]}" -output mac/EngineFFI/libdevtally_ffi.a
-cargo run --quiet --locked --package bindgen -- "${libraries[0]}" mac/Sources/Engine --swift-sources
-cargo run --quiet --locked --package bindgen -- "${libraries[0]}" mac/EngineFFI --headers --modulemap \
+cargo run --release --quiet --locked --package bindgen -- "${libraries[0]}" mac/Sources/Engine --swift-sources
+cargo run --release --quiet --locked --package bindgen -- "${libraries[0]}" mac/EngineFFI --headers --modulemap \
   --module-name devtally_ffiFFI --modulemap-filename module.modulemap
 $engine_only && exit
 

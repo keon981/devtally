@@ -205,7 +205,7 @@ private struct People: View {
                     Spacer()
                     if !person.me && person.email.contains("@") {
                         Button("這是我") { app.addEmail(person.email) }
-                            .buttonStyle(.link)
+                            .buttonStyle(TextLinkStyle())
                             .accessibilityLabel("\(person.name) 是我")
                     }
                     Text(person.commits.grouped).monospacedDigit()
@@ -253,7 +253,7 @@ private struct Files: View {
             .monospacedDigit()
             if shown.count < detail.files.count {
                 Button("顯示其餘 \(detail.files.count - shown.count) 個") { all = true }
-                    .buttonStyle(.link)
+                    .buttonStyle(TextLinkStyle())
             }
         } accessory: {
             Text("不含鎖定檔與二進位檔" + (detail.diffedOnly.map { "；提交太多，只計算最近 \($0.grouped) 次" } ?? ""))

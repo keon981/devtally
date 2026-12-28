@@ -52,6 +52,8 @@ struct StatusPage: View {
 private struct Processor: View {
     let now: Snapshot
     let history: [Double]
+    @Environment(\.finish) private var finish
+    @Environment(\.colorScheme) private var scheme
 
     private struct Sample: Identifiable {
         let id: Int
@@ -60,6 +62,7 @@ private struct Processor: View {
 
     var body: some View {
         // Numbered so that the newest is always at 0, on the right.
+        let color = LineColor.on(finish, scheme)
         let samples = history.enumerated().map { Sample(id: $0 - history.count + 1, cpu: $1) }
         Card("處理器") {
             HStack(spacing: 20) {
@@ -69,8 +72,9 @@ private struct Processor: View {
                     .frame(minWidth: 116, alignment: .leading)
                 Chart(samples) { sample in
                     AreaMark(x: .value("時間", sample.id), y: .value("使用率", sample.cpu))
-                        .foregroundStyle(Color.accentColor.opacity(0.15))
+                        .foregroundStyle(color.opacity(0.15))
                     LineMark(x: .value("時間", sample.id), y: .value("使用率", sample.cpu))
+                        .foregroundStyle(color)
                 }
                 .chartXScale(domain: (1 - StatusModel.history) ... 0)
                 .chartYScale(domain: 0 ... 100)

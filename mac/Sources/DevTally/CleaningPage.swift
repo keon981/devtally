@@ -97,7 +97,7 @@ private struct GroupSection: View {
             ForEach(shown) { ItemRow(item: $0) }
             if shown.count < items.count {
                 Button("顯示其餘 \(items.count - shown.count) 項") { expanded = true }
-                    .buttonStyle(.link)
+                    .buttonStyle(TextLinkStyle())
             }
         } header: {
             HStack(alignment: .firstTextBaseline) {
