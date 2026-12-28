@@ -7,10 +7,13 @@ W=$(ls -S /System/Library/Desktop\ Pictures/*.heic | head -1); echo "wallpaper $
 osascript -e "tell application \"System Events\" to tell every desktop to set picture to POSIX file \"$W\"" 2>&1; sleep 5
 send(){ sips -s format jpeg -s formatOptions 70 --resampleWidth 1200 /tmp/$1.png --out /tmp/$1.jpg >/dev/null && echo "SHOT $1 $(base64 -i /tmp/$1.jpg | tr -d '\n')"; }
 area(){ B=$(/tmp/drive | awk '/layer 0/{gsub(/[(),]/," "); print int($5-24)","int($6-24)","int($7+48)","int($8+48); exit}'); [ "${B:0:1}" = - ] && B=0,24,1024,744; screencapture -x -R$B /tmp/$1.png && send $1; }
-for look in flat frost glass; do for mode in light dark; do
+sw_vers -productVersion
+for look in system clear tinted solid; do for mode in light dark; do
 osascript -e 'tell application "DevTally" to quit' 2>/dev/null; sleep 2
-echo "{\"roots\":[\"$HOME/Projects\"],\"appearance\":\"$mode\"}" > ~/Library/Application\ Support/DevTally/config.json
-open dist/DevTally.app --args -look $look; sleep 9; /tmp/drive 90 122 >/dev/null; sleep 7; area $look-$mode-status
-/tmp/drive 90 66 >/dev/null; sleep 2; /tmp/drive 250 100 >/dev/null; sleep 6; area $look-$mode-detail
-/tmp/drive 90 94 >/dev/null; sleep 11; area $look-$mode-cleaning
-done; done; echo "cost:"; top -l 3 -s 4 -stats command,cpu,mem | grep DevTally
+echo "{\"roots\":[\"$HOME/Projects\"],\"appearance\":\"$mode\",\"finish\":\"$look\"}" > ~/Library/Application\ Support/DevTally/config.json
+open dist/DevTally.app; sleep 9; /tmp/drive 90 122 >/dev/null; sleep 6; area $look-$mode-status
+/tmp/drive 90 66 >/dev/null; sleep 2; /tmp/drive 250 100 >/dev/null; sleep 5; area $look-$mode-detail
+[ $mode = dark ] && { /tmp/drive 90 94 >/dev/null; sleep 11; area $look-$mode-cleaning; }
+done; echo "cost $look:"; /tmp/drive 90 122 >/dev/null; sleep 3; top -l 3 -s 4 -stats command,cpu,mem | grep DevTally | tail -2; done
+osascript -e 'tell application "System Events" to keystroke "," using command down'; sleep 4; screencapture -x /tmp/settings.png; send settings
+osascript -e 'tell application "DevTally" to quit'; defaults read -g | grep -i glass; open "x-apple.systempreferences:com.apple.Appearance-Settings.extension"; sleep 10; screencapture -x /tmp/system.png; send system

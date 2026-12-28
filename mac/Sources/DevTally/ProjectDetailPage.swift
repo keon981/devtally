@@ -19,7 +19,7 @@ struct ProjectDetailPage: View {
     var body: some View {
         ScrollView {
             if let detail {
-                Report(detail: detail)
+                GlassEffectContainer(spacing: 0) { Report(detail: detail) }
                     .padding(20)
                     .opacity(loading ? 0.5 : 1)
             }

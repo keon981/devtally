@@ -13,6 +13,7 @@ struct PreferencesView: View {
 
 private struct General: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         @Bindable var app = app
@@ -23,6 +24,21 @@ private struct General: View {
                 Text("深色").tag(Appearance.dark)
             }
             .pickerStyle(.segmented)
+            Section {
+                Picker("玻璃效果", selection: $app.preferences.finish) {
+                    Text("跟隨系統").tag(Finish.system)
+                    Text("透明").tag(Finish.clear)
+                    Text("染色").tag(Finish.tinted)
+                    Text("不透明").tag(Finish.solid)
+                }
+                .pickerStyle(.segmented)
+                .disabled(reduceTransparency)
+            } footer: {
+                Text(reduceTransparency
+                    ? "系統的「減少透明度」已開啟，因此使用不透明。"
+                    : "「跟隨系統」會照「系統設定 → 外觀」裡 Liquid Glass 的選擇顯示。")
+                    .foregroundStyle(.secondary)
+            }
             Section {
                 Toggle("在選單列顯示系統狀態", isOn: $app.preferences.menuBar)
             } footer: {

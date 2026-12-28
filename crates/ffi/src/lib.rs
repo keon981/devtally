@@ -65,6 +65,15 @@ pub enum Appearance {
     Dark,
 }
 
+/// How the main window's glass looks, in the words of System Settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum Finish {
+    System,
+    Clear,
+    Tinted,
+    Solid,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct Preferences {
     pub roots: Vec<String>,
@@ -72,6 +81,7 @@ pub struct Preferences {
     pub session_gap_minutes: u32,
     pub menu_bar: bool,
     pub appearance: Appearance,
+    pub finish: Finish,
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -93,6 +103,12 @@ impl From<config::Config> for Preferences {
                 config::Appearance::Light => Appearance::Light,
                 config::Appearance::Dark => Appearance::Dark,
             },
+            finish: match c.finish {
+                config::Finish::System => Finish::System,
+                config::Finish::Clear => Finish::Clear,
+                config::Finish::Tinted => Finish::Tinted,
+                config::Finish::Solid => Finish::Solid,
+            },
         }
     }
 }
@@ -108,6 +124,12 @@ impl From<Preferences> for config::Config {
                 Appearance::System => config::Appearance::System,
                 Appearance::Light => config::Appearance::Light,
                 Appearance::Dark => config::Appearance::Dark,
+            },
+            finish: match s.finish {
+                Finish::System => config::Finish::System,
+                Finish::Clear => config::Finish::Clear,
+                Finish::Tinted => config::Finish::Tinted,
+                Finish::Solid => config::Finish::Solid,
             },
         }
     }
@@ -601,6 +623,7 @@ mod tests {
     fn settings_survive_the_trip_to_swift_and_back() {
         let mut config = config::Config {
             appearance: config::Appearance::Dark,
+            finish: config::Finish::Tinted,
             menu_bar: false,
             ..Default::default()
         };

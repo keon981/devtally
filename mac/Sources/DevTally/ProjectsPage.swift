@@ -87,7 +87,7 @@ struct ProjectsPage: View {
                 .alignment(.trailing)
         }
         .monospacedDigit()
-        .seeThrough()
+        .onWindowBackground()
         .contextMenu(forSelectionType: String.self) { paths in
             if let path = paths.first {
                 Button("顯示細節") { show(path) }
