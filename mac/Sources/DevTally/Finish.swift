@@ -73,3 +73,24 @@ private struct OnWindowBackground: ViewModifier {
         content.scrollContentBackground(finish == .solid ? .automatic : .hidden)
     }
 }
+
+/// A button that reads as a link. On glass the desktop may be as blue as a link, so there an
+/// underline marks it instead.
+struct TextLinkStyle: ButtonStyle {
+    @Environment(\.finish) private var finish
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .underline(finish != .solid)
+            .foregroundStyle(finish == .solid ? Color.accentColor : .primary)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+            .contentShape(.rect)
+    }
+}
+
+/// The accent colour for thin lines, lightened where dark glass would swallow it.
+struct LineColor {
+    static func on(_ finish: Finish, _ scheme: ColorScheme) -> Color {
+        finish != .solid && scheme == .dark ? .accentColor.mix(with: .white, by: 0.5) : .accentColor
+    }
+}
