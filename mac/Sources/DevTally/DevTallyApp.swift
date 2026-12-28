@@ -9,6 +9,7 @@ struct DevTallyApp: App {
     var body: some Scene {
         Window("DevTally", id: "main") {
             MainView()
+                .windowFinish()
                 .environment(app)
                 .environment(\.locale, .app)
         }

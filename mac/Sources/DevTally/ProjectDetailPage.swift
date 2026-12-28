@@ -102,15 +102,14 @@ struct Figure: View {
     }
 
     var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.callout).foregroundStyle(.secondary)
-                Text(value).font(.title2.weight(.semibold))
-                Text(note ?? " ").font(.caption).foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(6)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.callout).foregroundStyle(.secondary)
+            Text(value).font(.title2.weight(.semibold))
+            Text(note ?? " ").font(.caption).foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(6)
+        .panel()
         .accessibilityElement(children: .combine)
     }
 }
@@ -130,18 +129,17 @@ struct Card<Content: View, Accessory: View>: View {
     }
 
     var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(title).font(.headline)
-                    Spacer()
-                    accessory.font(.callout).foregroundStyle(.secondary)
-                }
-                content
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.headline)
+                Spacer()
+                accessory.font(.callout).foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
+            content
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+        .panel()
     }
 }
 

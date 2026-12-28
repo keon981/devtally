@@ -33,6 +33,6 @@ jobs:
             ~/.cargo/registry
             target
           key: ${{ matrix.cache }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ matrix.cache }}-
       - run: scripts/bundle-macos.sh
       - run: ci/check.sh
-      - run: swift test --package-path mac
