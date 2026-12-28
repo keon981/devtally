@@ -26,6 +26,7 @@ struct CleaningPage: View {
             }
         }
         .listStyle(.inset)
+        .onWindowBackground()
         .overlay {
             if model.scanned && !model.scanning && model.items.isEmpty && model.outcome == nil {
                 ContentUnavailableView("沒有找到可以清理的東西", systemImage: "sparkles")

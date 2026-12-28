@@ -89,7 +89,7 @@ private func date(_ year: Int, _ month: Int, _ day: Int) -> Date {
 
 @Test func theEngineAnswers() throws {
     let preferences = addingRoot(
-        preferences: Preferences(roots: [], emails: [], sessionGapMinutes: 120, menuBar: true, appearance: .system),
+        preferences: Preferences(roots: [], emails: [], sessionGapMinutes: 120, menuBar: true, appearance: .system, finish: .system),
         path: "/x")
     #expect(preferences.roots == ["/x"])
     let error = #expect(throws: EngineError.self) {

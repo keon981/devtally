@@ -16,6 +16,18 @@ pub enum Appearance {
     Dark,
 }
 
+/// How the main window's glass looks, in the words of System Settings.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Finish {
+    #[default]
+    System,
+    Clear,
+    Tinted,
+    /// No glass behind the content at all.
+    Solid,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
@@ -28,6 +40,7 @@ pub struct Config {
     /// Show live figures in the menu bar and keep running when the window is closed.
     pub menu_bar: bool,
     pub appearance: Appearance,
+    pub finish: Finish,
 }
 
 impl Default for Config {
@@ -38,6 +51,7 @@ impl Default for Config {
             session_gap_minutes: 120,
             menu_bar: true,
             appearance: Appearance::System,
+            finish: Finish::default(),
         }
     }
 }

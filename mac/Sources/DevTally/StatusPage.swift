@@ -9,15 +9,20 @@ struct StatusPage: View {
         let model = app.status
         ScrollView {
             if let now = model.now {
-                VStack(spacing: 16) {
-                    Processor(now: now, history: model.cpu)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 290), spacing: 16, alignment: .top)], spacing: 16) {
-                        Memory(now: now)
-                        Disk(now: now)
-                        Network(now: now)
-                        BatteryCard(battery: now.battery)
-                        Addresses()
-                        ProjectShare(diskTotal: now.diskTotal)
+                // Glass shapes drawn together cost less than one by one.
+                GlassEffectContainer(spacing: 0) {
+                    VStack(spacing: 16) {
+                        Processor(now: now, history: model.cpu)
+                        LazyVGrid(
+                            columns: [GridItem(.adaptive(minimum: 290), spacing: 16, alignment: .top)], spacing: 16
+                        ) {
+                            Memory(now: now)
+                            Disk(now: now)
+                            Network(now: now)
+                            BatteryCard(battery: now.battery)
+                            Addresses()
+                            ProjectShare(diskTotal: now.diskTotal)
+                        }
                     }
                 }
                 .padding(20)
