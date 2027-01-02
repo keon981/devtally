@@ -137,7 +137,7 @@ dependencies = [
 
 [[package]]
 name = "bindgen"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "uniffi",
 ]
@@ -428,7 +428,7 @@ checksum = "abd57806937c9cc163efc8ea3910e00a62e2aeb0b8119f1793a978088f8f6b04"
 
 [[package]]
 name = "devtally-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -447,7 +447,7 @@ dependencies = [
 
 [[package]]
 name = "devtally-ffi"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "chrono",
